@@ -16,60 +16,44 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
-	"github.com/sigstore/cosign/v2/pkg/cosign"
-	ociremote "github.com/sigstore/cosign/v2/pkg/oci/remote"
+	"github.com/sigstore/cosign/v3/pkg/cosign"
+	ociremote "github.com/sigstore/cosign/v3/pkg/oci/remote"
 	"github.com/sigstore/sigstore/pkg/cryptoutils"
 	"github.com/sigstore/sigstore/pkg/signature"
 )
 
-// NOTE on dependency footprint (evaluated 2026-07-16): cosign/v2's own
-// pkg/cosign.VerifyImageSignatures (the OCI registry signature-fetch +
-// verify entry point we need) unconditionally pulls in AWS/Azure/GCP/Vault
-// KMS SDKs (via its TSA-verification code path in verify.go), the Rekor
-// generated client, and go-openapi/strfmt -> mongo-driver -- none of which
-// this webhook uses (NEUROMESH_COSIGN_VERIFY_MODE=key only, IgnoreTlog=true).
-// This is baked into that single file/package in cosign/v2 v2.6.3 with no
-// build tags to exclude it (only pkcs11/pivkey hardware-token support is
-// build-tag-gated), and github.com/sigstore/sigstore-go still explicitly
-// does not support OCI/container-image verification as of this evaluation,
-// so it cannot replace pkg/cosign here. This is an accepted, investigated
-// trade-off, not an oversight -- see the dependency-footprint report from
-// this date for the full "go mod why" trace. What COULD be (and was)
-// trimmed: we call sigstore/sigstore's cryptoutils+signature primitives
-// directly below instead of cosign/v2/pkg/signature.LoadPublicKeyRaw, which
-// avoids that package's unconditional GitHub/GitLab key-reference client
-// imports (pkg/cosign/git/{github,gitlab}) -- functionally identical, since
-// LoadPublicKeyRaw is itself a two-line wrapper around these same calls.
+// NOTE on dependencies (re-evaluated 2026-11-28 for the cosign v2 -> v3
+// migration; supersedes the 2026-07-16 and 2026-07-18 notes that were written
+// against cosign/v2 v2.6.3):
 //
-// NOTE on the remaining Rekor CVE (evaluated 2026-07-16): Trivy flags
-// github.com/sigstore/rekor v1.4.3 (CVE-2026-48702, HIGH, unbounded gzip
-// decompression) with a fix in v1.5.2. This is a transitive, indirect
-// dependency of cosign/v2 (see above) that this webhook never calls --
-// IgnoreTlog=true means no Rekor client code path executes. Bumping it in
-// isolation was evaluated (`go get github.com/sigstore/rekor@v1.5.2` +
-// `go mod tidy`) and confirmed to re-pull the exact AWS/Azure/GCP/HashiVault
-// KMS SDKs, tink-crypto, and google/trillian that the deliberate dependency
-// reduction above removed, for a HIGH (not CRITICAL) finding in dead code
-// that does not fail the CI Trivy gate (gate enforces CRITICAL only). This
-// is an accepted, investigated trade-off, not an oversight.
+//   - GO-2026-4529 (cosign accepts signatures that chain through an expired
+//     intermediate certificate): every cosign/v2 version is affected and v2 has
+//     no fix; the fix ships in cosign/v3 >= v3.0.5. This is why the webhook is
+//     on cosign/v3 (currently v3.1.3, the newest release whose go directive is
+//     compatible with the repository toolchain, Go 1.26.x).
+//   - Rekor CVE-2026-48702 (unbounded gzip decompression, fixed in rekor
+//     v1.5.2) and GO-2026-5932 (golang.org/x/crypto/openpgp, unmaintained):
+//     both were accepted risks on cosign/v2 and are now resolved by dependency
+//     versions, not by an exception. rekor v1.5.4 uses
+//     github.com/ProtonMail/go-crypto instead of x/crypto/openpgp, and
+//     golang.org/x/crypto v0.59.0 no longer ships the openpgp package.
+//     govulncheck reports no vulnerabilities and Trivy reports none for go.mod
+//     or for the built binary (tracked in issue #48).
+//   - Footprint: on cosign/v2 the build graph unconditionally pulled the
+//     AWS/Azure/GCP/Vault KMS SDKs and the Rekor generated client's
+//     go-openapi/strfmt -> mongo-driver and google/trillian. With the current
+//     versions none of those packages is in the build graph (checked with
+//     `go list -deps ./src/...`).
+//   - Public-key parsing below still calls sigstore/sigstore's cryptoutils and
+//     signature primitives directly instead of cosign's LoadPublicKeyRaw, a
+//     two-line wrapper around the same calls whose package imports GitHub and
+//     GitLab key-reference clients. The v3 migration did not change that choice.
 //
-// NOTE on GO-2026-5932 / golang.org/x/crypto/openpgp (evaluated 2026-07-18):
-// govulncheck flags openpgp as reachable via cosign.VerifyImageSignatures.
-// This is NOT Cosign "PGP signature mode" as a selectable feature -- it enters
-// because cosign/v2/pkg/cosign/verify.go (same package as VerifyImageSignatures)
-// unconditionally imports github.com/sigstore/rekor/pkg/types/rekord/v0.0.1,
-// which pulls rekor/pkg/pki/pgp -> golang.org/x/crypto/openpgp. Confirmed with
-// `go list -deps` on ./src/validation: the only third-party importer of
-// openpgp* in this graph is rekor/pkg/pki/pgp; sigstore cryptoutils+signature
-// alone do not pull it. There is no narrower public Cosign API / build tag that
-// preserves OCI image verify without that package (unlike the LoadPublicKeyRaw
-// trim above, which lived in a different package). IgnoreTlog=true skips
-// runtime Rekor client use only -- it does not remove the compile-time import.
-// This webhook never exercises the PGP path (NEUROMESH_COSIGN_VERIFY_MODE=key,
-// Ed25519/ECDSA static key only). Fixed-in is N/A upstream for openpgp; clearing
-// the finding would require forking cosign/v2 or waiting for an upstream package
-// split / sigstore-go OCI verify. Accepted, investigated trade-off -- tracked in
-// https://github.com/Neuromesh-Security/neuromesh/issues/48.
+// Behaviour across the migration is pinned by verifier_registry_test.go, which
+// runs VerifyImageSignatures against an in-process OCI registry: a valid legacy
+// cosign signature is accepted; an unsigned image, a signature from another
+// key, a corrupted signature and a signature claiming a different digest are
+// all denied. The results are identical on cosign/v2 v2.6.4 and on v3.
 
 // Trust-root modes for image signature verification. "key" (static public key)
 // is the default, production-ready mode. "keyless" (Fulcio short-lived cert +
@@ -224,7 +208,7 @@ type CosignKeyVerifier struct {
 // insecureRegistry enables HTTP registry access (name.Insecure). Leave false
 // for production HTTPS registries; set true only for kind/lab HTTP registries.
 func NewCosignKeyVerifier(publicKeyPEM []byte, requireTlog bool, timeout time.Duration, insecureRegistry bool) (*CosignKeyVerifier, error) {
-	// Equivalent to cosign/v2/pkg/signature.LoadPublicKeyRaw, called directly
+	// Equivalent to cosign's pkg/signature.LoadPublicKeyRaw, called directly
 	// against the lower-level sigstore/sigstore packages -- see the NOTE
 	// above the import block for why.
 	pub, err := cryptoutils.UnmarshalPEMToPublicKey(publicKeyPEM)
