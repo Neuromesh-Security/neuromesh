@@ -52,11 +52,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
-use ed25519_dalek::pkcs8::DecodePublicKey as Ed25519DecodePublicKey;
+// ed25519-dalek 3.x and p256 0.14 share one pkcs8 release, so this single trait
+// serves both key types.
+use ed25519_dalek::pkcs8::DecodePublicKey;
 use ed25519_dalek::VerifyingKey as Ed25519VerifyingKey;
 use p256::ecdsa::signature::Verifier as EcdsaVerifier;
 use p256::ecdsa::{Signature as EcdsaSignature, VerifyingKey as P256VerifyingKey};
-use p256::pkcs8::DecodePublicKey as P256DecodePublicKey;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -524,11 +525,10 @@ pub fn verify_startup(artifacts: &[EmbeddedArtifact<'_>]) -> Result<(), Attestat
 mod tests {
     use super::*;
     use ed25519_dalek::pkcs8::spki::der::pem::LineEnding as Ed25519LineEnding;
-    use ed25519_dalek::pkcs8::EncodePublicKey as Ed25519EncodePublicKey;
+    use ed25519_dalek::pkcs8::EncodePublicKey;
     use ed25519_dalek::{Signer as Ed25519Signer, SigningKey as Ed25519SigningKey};
     use p256::ecdsa::signature::Signer as P256EcdsaSigner;
     use p256::ecdsa::SigningKey as P256SigningKey;
-    use p256::pkcs8::EncodePublicKey as P256EncodePublicKey;
     use p256::pkcs8::LineEnding as P256LineEnding;
     use rand_core::{OsRng, RngCore};
     use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -600,9 +600,10 @@ mod tests {
 
     /// Random P-256 signing key from the same `OsRng` the Ed25519 tests use.
     ///
-    /// `ecdsa` 0.17 deprecates `SigningKey::random` and expects `rand_core` 0.10, while
-    /// `ed25519-dalek` 2.x still needs `rand_core` 0.6, so a valid non-zero scalar below the
-    /// group order is drawn from the existing RNG (rejection sampling, negligible retries).
+    /// `ecdsa` 0.17 deprecates `SigningKey::random` and `ed25519-dalek` 3.x `generate` expects
+    /// `rand_core` 0.10, while the dev-dependency `OsRng` is `rand_core` 0.6, so key material is
+    /// drawn as raw bytes from the existing RNG (for P-256: a valid non-zero scalar below the
+    /// group order, rejection sampling, negligible retries).
     fn random_p256_signing_key() -> P256SigningKey {
         loop {
             let mut scalar = [0u8; 32];
@@ -873,7 +874,9 @@ mod tests {
     #[test]
     fn ed25519_cosign_compatible_signature_verifies() {
         let dir = tmp_dir();
-        let sk = Ed25519SigningKey::generate(&mut OsRng);
+        let mut seed = [0u8; 32];
+        OsRng.fill_bytes(&mut seed);
+        let sk = Ed25519SigningKey::from_bytes(&seed);
         let pem = sk
             .verifying_key()
             .to_public_key_pem(Ed25519LineEnding::LF)

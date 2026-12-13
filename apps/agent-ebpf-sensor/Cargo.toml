@@ -67,7 +67,7 @@ axum = { version = "0.7", optional = true }
 sha2 = "0.10"
 base64 = "0.22"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pem", "pkcs8", "std"] }
-ed25519-dalek = { version = "2.1", default-features = false, features = ["std", "pkcs8", "pem", "rand_core"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["pkcs8", "pem"] }
 
 # Slice 2b-i: cgroup teardown watch (Linux). Pod watch uses existing reqwest —
 # intentionally NOT the `kube` crate (unmaintained backoff/instant/rustls-pemfile).
