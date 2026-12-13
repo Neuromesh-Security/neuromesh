@@ -753,7 +753,7 @@ mod tests {
     use ed25519_dalek::pkcs8::spki::der::pem::LineEnding;
     use ed25519_dalek::pkcs8::EncodePublicKey as Ed25519EncodePublicKey;
     use ed25519_dalek::{Signer as Ed25519Signer, SigningKey as Ed25519SigningKey};
-    use rand_core::OsRng;
+    use rand_core::{OsRng, RngCore};
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::Mutex;
@@ -773,7 +773,9 @@ mod tests {
     }
 
     fn generate_test_key() -> TestKey {
-        let signing = Ed25519SigningKey::generate(&mut OsRng);
+        let mut seed = [0u8; 32];
+        OsRng.fill_bytes(&mut seed);
+        let signing = Ed25519SigningKey::from_bytes(&seed);
         let pem = signing
             .verifying_key()
             .to_public_key_pem(LineEnding::LF)

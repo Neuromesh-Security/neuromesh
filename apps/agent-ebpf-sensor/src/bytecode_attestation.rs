@@ -52,11 +52,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
-use ed25519_dalek::pkcs8::DecodePublicKey as Ed25519DecodePublicKey;
+// ed25519-dalek 3.x and p256 0.14 share one pkcs8 release, so this single trait
+// serves both key types.
+use ed25519_dalek::pkcs8::DecodePublicKey;
 use ed25519_dalek::VerifyingKey as Ed25519VerifyingKey;
 use p256::ecdsa::signature::Verifier as EcdsaVerifier;
 use p256::ecdsa::{Signature as EcdsaSignature, VerifyingKey as P256VerifyingKey};
-use p256::pkcs8::DecodePublicKey as P256DecodePublicKey;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -524,11 +525,10 @@ pub fn verify_startup(artifacts: &[EmbeddedArtifact<'_>]) -> Result<(), Attestat
 mod tests {
     use super::*;
     use ed25519_dalek::pkcs8::spki::der::pem::LineEnding as Ed25519LineEnding;
-    use ed25519_dalek::pkcs8::EncodePublicKey as Ed25519EncodePublicKey;
+    use ed25519_dalek::pkcs8::EncodePublicKey;
     use ed25519_dalek::{Signer as Ed25519Signer, SigningKey as Ed25519SigningKey};
     use p256::ecdsa::signature::Signer as P256EcdsaSigner;
     use p256::ecdsa::SigningKey as P256SigningKey;
-    use p256::pkcs8::EncodePublicKey as P256EncodePublicKey;
     use p256::pkcs8::LineEnding as P256LineEnding;
     use rand_core::{OsRng, RngCore};
     use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -600,9 +600,10 @@ mod tests {
 
     /// Random P-256 signing key from the same `OsRng` the Ed25519 tests use.
     ///
-    /// `ecdsa` 0.17 deprecates `SigningKey::random` and expects `rand_core` 0.10, while
-    /// `ed25519-dalek` 2.x still needs `rand_core` 0.6, so a valid non-zero scalar below the
-    /// group order is drawn from the existing RNG (rejection sampling, negligible retries).
+    /// `ecdsa` 0.17 deprecates `SigningKey::random` and `ed25519-dalek` 3.x `generate` expects
+    /// `rand_core` 0.10, while the dev-dependency `OsRng` is `rand_core` 0.6, so key material is
+    /// drawn as raw bytes from the existing RNG (for P-256: a valid non-zero scalar below the
+    /// group order, rejection sampling, negligible retries).
     fn random_p256_signing_key() -> P256SigningKey {
         loop {
             let mut scalar = [0u8; 32];
@@ -873,7 +874,9 @@ mod tests {
     #[test]
     fn ed25519_cosign_compatible_signature_verifies() {
         let dir = tmp_dir();
-        let sk = Ed25519SigningKey::generate(&mut OsRng);
+        let mut seed = [0u8; 32];
+        OsRng.fill_bytes(&mut seed);
+        let sk = Ed25519SigningKey::from_bytes(&seed);
         let pem = sk
             .verifying_key()
             .to_public_key_pem(Ed25519LineEnding::LF)
@@ -913,6 +916,150 @@ mod tests {
         write(&signature, b64.as_bytes());
 
         verify_artifacts(&manifest, &signature, &pub_path, &artifacts).expect("ed25519 ok");
+    }
+
+    // --- Ed25519 verification semantics -----------------------------------
+    // Pinned before the ed25519-dalek 3.x migration: these tests must pass
+    // unchanged on both sides of it. The keys are RFC 8032 section 7.1 TEST 1
+    // and TEST 2; the TEST 2 signature was additionally reproduced with
+    // OpenSSL 3, an independent implementation, so no constant below depends
+    // on `ed25519-dalek` itself.
+
+    /// RFC 8032 section 7.1 TEST 1 public key, SPKI PEM.
+    const RFC8032_TEST1_PUBLIC_KEY_PEM: &str = concat!(
+        "-----BEGIN PUBLIC KEY-----\n",
+        "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n",
+        "-----END PUBLIC KEY-----\n",
+    );
+
+    /// RFC 8032 section 7.1 TEST 2 public key, SPKI PEM.
+    const RFC8032_TEST2_PUBLIC_KEY_PEM: &str = concat!(
+        "-----BEGIN PUBLIC KEY-----\n",
+        "MCowBQYDK2VwAyEAPUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=\n",
+        "-----END PUBLIC KEY-----\n",
+    );
+
+    /// RFC 8032 section 7.1 TEST 2 signature over the single byte 0x72 (`b"r"`), base64.
+    const RFC8032_TEST2_SIGNATURE_B64: &str = concat!(
+        "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadoIWsHkPhWZbkWPNhPQ8R2M",
+        "OHsurrQwKu6wDSkWErsMAA==",
+    );
+
+    /// The TEST 2 signature with `S` replaced by `S + L` (L = group order): the same
+    /// point equation holds, but the scalar is no longer canonical.
+    const RFC8032_TEST2_SIGNATURE_NON_CANONICAL_S_B64: &str = concat!(
+        "kqAJqfDUyrhyDoILX2QlQKKye1QWUD+Ps3YiI+vbadr1LbdBWXirxhssLrau6/yg",
+        "OHsurrQwKu6wDSkWErsMEA==",
+    );
+
+    /// SPKI PEM of the Ed25519 identity point (a small-order public key).
+    const SMALL_ORDER_PUBLIC_KEY_PEM: &str = concat!(
+        "-----BEGIN PUBLIC KEY-----\n",
+        "MCowBQYDK2VwAyEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n",
+        "-----END PUBLIC KEY-----\n",
+    );
+
+    /// `R` = identity point, `S` = 0: verifies for every message under the identity
+    /// public key with a non-strict verifier, so it is the classic forgery that
+    /// `verify_strict` exists to reject.
+    const SMALL_ORDER_FORGED_SIGNATURE_B64: &str = concat!(
+        "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "AAAAAAAAAAAAAAAAAAAAAA==",
+    );
+
+    fn ed25519_verify(
+        public_key_pem: &str,
+        message: &[u8],
+        signature_b64: &str,
+    ) -> Result<(), AttestationError> {
+        verify_cosign_blob_signature(public_key_pem.as_bytes(), message, signature_b64.as_bytes())
+    }
+
+    #[test]
+    fn ed25519_rfc8032_test_vector_verifies() {
+        ed25519_verify(
+            RFC8032_TEST2_PUBLIC_KEY_PEM,
+            b"r",
+            RFC8032_TEST2_SIGNATURE_B64,
+        )
+        .expect("RFC 8032 TEST 2 vector must verify");
+    }
+
+    #[test]
+    fn ed25519_valid_signature_over_other_message_is_rejected() {
+        let err = ed25519_verify(
+            RFC8032_TEST2_PUBLIC_KEY_PEM,
+            b"s",
+            RFC8032_TEST2_SIGNATURE_B64,
+        )
+        .expect_err("message differs from the signed one");
+        assert!(
+            matches!(err, AttestationError::SignatureInvalid { .. }),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn ed25519_signature_under_other_key_is_rejected() {
+        let err = ed25519_verify(
+            RFC8032_TEST1_PUBLIC_KEY_PEM,
+            b"r",
+            RFC8032_TEST2_SIGNATURE_B64,
+        )
+        .expect_err("signature was made by a different key");
+        assert!(
+            matches!(err, AttestationError::SignatureInvalid { .. }),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn ed25519_wrong_length_signature_is_rejected() {
+        // 63 zero bytes: one short of SIGNATURE_LENGTH, valid base64 without padding.
+        let short = "A".repeat(84);
+        let err = ed25519_verify(RFC8032_TEST2_PUBLIC_KEY_PEM, b"r", &short)
+            .expect_err("63-byte signature");
+        assert!(
+            matches!(
+                &err,
+                AttestationError::SignatureInvalid { reason } if reason.contains("length")
+            ),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn ed25519_non_canonical_s_signature_is_rejected() {
+        let err = ed25519_verify(
+            RFC8032_TEST2_PUBLIC_KEY_PEM,
+            b"r",
+            RFC8032_TEST2_SIGNATURE_NON_CANONICAL_S_B64,
+        )
+        .expect_err("S + L must not verify");
+        assert!(
+            matches!(err, AttestationError::SignatureInvalid { .. }),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn ed25519_small_order_public_key_forgery_is_rejected() {
+        // Rejected either while parsing the key or by `verify_strict`; both
+        // are fail-closed, and a forged signature must never verify.
+        let err = ed25519_verify(
+            SMALL_ORDER_PUBLIC_KEY_PEM,
+            b"any message at all",
+            SMALL_ORDER_FORGED_SIGNATURE_B64,
+        )
+        .expect_err("small-order key forgery must not verify");
+        assert!(
+            matches!(
+                err,
+                AttestationError::SignatureInvalid { .. }
+                    | AttestationError::PublicKeyInvalid { .. }
+            ),
+            "got {err}"
+        );
     }
 
     #[test]
