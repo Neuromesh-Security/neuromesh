@@ -142,6 +142,23 @@ jobs:
       - name: Lint — sensor integration tests enumerated in CI
         run: bash scripts/lint_ci_sensor_test_targets.sh
 
+      # Go services: gofmt + go vet for every tracked go.mod, inside the same
+      # required `Lint` check as Rust fmt/clippy (audit register OPS-006).
+      # Self-test first: proves the gate fails on drift before trusting a pass.
+      - name: Set up Go (Go lint)
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/zt-policy-engine/go.mod
+          cache-dependency-path: |
+            apps/zt-policy-engine/go.sum
+            apps/k8s-admission-webhook/go.sum
+
+      - name: Lint — Go gate self-test
+        run: bash scripts/lint_go_modules.sh --self-test
+
+      - name: Lint — Go (gofmt, go vet)
+        run: bash scripts/lint_go_modules.sh
+
       - name: Install clang (C BPF visibility object)
         timeout-minutes: 10
         run: bash scripts/ci_apt_install.sh clang llvm cmake g++ gcc build-essential pkg-config libssl-dev libcurl4-openssl-dev libsasl2-dev zlib1g-dev
