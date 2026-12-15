@@ -97,7 +97,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   filesystem-trivy:
-    name: Trivy — Filesystem
+    name: Trivy — Filesystem (work)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: detect-changes
@@ -148,7 +148,7 @@ jobs:
           retention-days: 30
 
   semgrep:
-    name: Semgrep — Static Analysis
+    name: Semgrep — Static Analysis (work)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: detect-changes
@@ -231,7 +231,7 @@ jobs:
           category: gosec-${{ matrix.module }}
 
   sast-cargo-audit:
-    name: SAST — Rust (cargo-audit)
+    name: SAST — Rust (cargo-audit) (work)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: detect-changes
@@ -253,7 +253,7 @@ jobs:
         run: cargo audit --deny warnings
 
   sast-cargo-deny:
-    name: SAST — Rust (cargo-deny)
+    name: SAST — Rust (cargo-deny) (work)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: detect-changes
@@ -298,7 +298,7 @@ jobs:
   # and the static `SAST — Go (gosec)` name above). Names stay correct when
   # skipped and when executed; coverage unchanged.
   supply-chain-zt-policy-engine:
-    name: SBOM & Container Scan (neuromesh-zt-policy-engine)
+    name: "SBOM & Container Scan (work: neuromesh-zt-policy-engine)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # neuromesh-ai-threat-detector intentionally NOT here — see the
@@ -425,7 +425,7 @@ jobs:
           category: trivy-neuromesh-zt-policy-engine
 
   supply-chain-agent-ebpf-sensor:
-    name: SBOM & Container Scan (neuromesh-agent-ebpf-sensor)
+    name: "SBOM & Container Scan (work: neuromesh-agent-ebpf-sensor)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs:
@@ -618,5 +618,167 @@ jobs:
           echo "## gosec — mirroring sast-gosec matrix (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$WORK" != "success" ]; then
             echo "::error::sast-gosec matrix did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-trivy-filesystem:
+    name: Trivy — Filesystem
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, filesystem-trivy]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve Trivy — Filesystem required check
+        env:
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.filesystem-trivy.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## Trivy — Filesystem — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`Trivy — Filesystem (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## Trivy — Filesystem — mirroring \`Trivy — Filesystem (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::Trivy — Filesystem (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-semgrep:
+    name: Semgrep — Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, semgrep]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve Semgrep — Static Analysis required check
+        env:
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.semgrep.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## Semgrep — Static Analysis — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`Semgrep — Static Analysis (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## Semgrep — Static Analysis — mirroring \`Semgrep — Static Analysis (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::Semgrep — Static Analysis (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-cargo-audit:
+    name: SAST — Rust (cargo-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, sast-cargo-audit]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve SAST — Rust (cargo-audit) required check
+        env:
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.sast-cargo-audit.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## SAST — Rust (cargo-audit) — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`SAST — Rust (cargo-audit) (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## SAST — Rust (cargo-audit) — mirroring \`SAST — Rust (cargo-audit) (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::SAST — Rust (cargo-audit) (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-cargo-deny:
+    name: SAST — Rust (cargo-deny)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, sast-cargo-deny]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve SAST — Rust (cargo-deny) required check
+        env:
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.sast-cargo-deny.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## SAST — Rust (cargo-deny) — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`SAST — Rust (cargo-deny) (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## SAST — Rust (cargo-deny) — mirroring \`SAST — Rust (cargo-deny) (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::SAST — Rust (cargo-deny) (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-supply-chain-zt-policy-engine:
+    name: SBOM & Container Scan (neuromesh-zt-policy-engine)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, supply-chain-zt-policy-engine]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve SBOM & Container Scan (neuromesh-zt-policy-engine) required check
+        env:
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.supply-chain-zt-policy-engine.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## SBOM & Container Scan (neuromesh-zt-policy-engine) — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`SBOM & Container Scan (work: neuromesh-zt-policy-engine)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## SBOM & Container Scan (neuromesh-zt-policy-engine) — mirroring \`SBOM & Container Scan (work: neuromesh-zt-policy-engine)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::SBOM & Container Scan (work: neuromesh-zt-policy-engine) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-supply-chain-agent-ebpf-sensor:
+    name: SBOM & Container Scan (neuromesh-agent-ebpf-sensor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, supply-chain-agent-ebpf-sensor]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve SBOM & Container Scan (neuromesh-agent-ebpf-sensor) required check
+        env:
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.supply-chain-agent-ebpf-sensor.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## SBOM & Container Scan (neuromesh-agent-ebpf-sensor) — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`SBOM & Container Scan (work: neuromesh-agent-ebpf-sensor)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## SBOM & Container Scan (neuromesh-agent-ebpf-sensor) — mirroring \`SBOM & Container Scan (work: neuromesh-agent-ebpf-sensor)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::SBOM & Container Scan (work: neuromesh-agent-ebpf-sensor) did not succeed (result=${WORK})"
             exit 1
           fi

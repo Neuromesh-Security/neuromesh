@@ -125,7 +125,7 @@ Current engineering-grade milestone is **`v0.1.0-core`**. The project is **solo-
 | Admission webhook | `ghcr.io/neuromesh-security/neuromesh-k8s-admission-webhook@sha256:e3997b4c42763c2a2b488b3b0246e8bddaa071ba5d1328d6abd5ea118370e273` |
 
 Sources: [`deploy/kubernetes/README.md`](../deploy/kubernetes/README.md), [`deploy/kubernetes/charts/neuromesh-security/values.yaml`](../deploy/kubernetes/charts/neuromesh-security/values.yaml), admission README Cosign pin note.  
-**Publish / Cosign sign:** Production CI `Build Docker (*)` pushes and Cosign-signs **only** on `push` to `main` (`should_publish=true` in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)); PR builds are build+load only. Trust root for GHCR agent bytecode: [`deploy/kubernetes/ci-cosign.pub`](../deploy/kubernetes/ci-cosign.pub) (Issue [#114](https://github.com/Neuromesh-Security/neuromesh/issues/114) class).
+**Publish / Cosign sign:** Production CI `Build Docker (work: *)` pushes and Cosign-signs **only** on `push` to `main` (`should_publish=true` in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)); PR builds are build+load only. Trust root for GHCR agent bytecode: [`deploy/kubernetes/ci-cosign.pub`](../deploy/kubernetes/ci-cosign.pub) (Issue [#114](https://github.com/Neuromesh-Security/neuromesh/issues/114) class).
 
 ### 2.13 Performance & reliability evidence
 
@@ -152,24 +152,24 @@ Workflows in-repo: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (**
 |---------------------------|--------|
 | `Detect core path changes` | Paths filter / core flag |
 | `Lint (work)` / gate `Lint` | fmt, clippy, BPF name length, sensor test enumeration |
-| `Test` | Workspace libs, integration, neuromesh-common, sensor, telemetry, **splunk-hec-forwarder**, **datadog-forwarder**, **k8s-admission-webhook**, coverage gate ≥70% |
+| `Test (work)` / gate `Test` | Workspace libs, integration, neuromesh-common, sensor, telemetry, **splunk-hec-forwarder**, **datadog-forwarder**, **k8s-admission-webhook**, coverage gate ≥70% |
 | `Build eBPF (work: ubuntu-22.04 / ~6.8-azure)` / `…24.04 / ~6.17-azure` | Honest kernel labels ([#158](https://github.com/Neuromesh-Security/neuromesh/pull/158)) |
 | `eBPF Verifier (work: …)` | Live BTF + verify-ebpf |
-| `Performance Regression` | events/sec gate |
-| `E2E Detection Test` | Attack simulation / GNN insight probe |
-| `Build Docker (neuromesh-{zt-policy-engine,agent-ebpf-sensor,k8s-admission-webhook})` | **PR:** build+load; **main push only:** push to GHCR + Cosign (`should_publish`) |
+| `Performance Regression (work)` / gate `Performance Regression` | events/sec gate |
+| `E2E Detection Test (work)` / gate `E2E Detection Test` | Attack simulation / GNN insight probe |
+| `Build Docker (work: neuromesh-{zt-policy-engine,agent-ebpf-sensor,k8s-admission-webhook})` / aggregate gate `Build Docker` | **PR:** build+load; **main push only:** push to GHCR + Cosign (`should_publish`) |
 
 ### 3.2 Security Scan Pipeline — representative jobs
 
 | Job name | Role |
 |----------|------|
-| `Trivy — Filesystem` | FS CVE report + CRITICAL gate |
-| `Semgrep — Static Analysis` | SAST |
+| `Trivy — Filesystem (work)` / gate `Trivy — Filesystem` | FS CVE report + CRITICAL gate |
+| `Semgrep — Static Analysis (work)` / gate `Semgrep — Static Analysis` | SAST |
 | `SAST — Go (gosec) (work: apps/zt-policy-engine \| apps/k8s-admission-webhook)` | gosec v2.22.4 SARIF |
 | Gate names `SAST — Go (gosec) (apps/…)` / aggregate `gosec` | Required-check mirrors of matrix result |
-| `SAST — Rust (cargo-audit)` | rustsec |
-| `SAST — Rust (cargo-deny)` | License/deny policies |
-| `SBOM & Container Scan (neuromesh-zt-policy-engine \| neuromesh-agent-ebpf-sensor)` | SPDX SBOM + Trivy image CRITICAL gate (when matrix applicable) |
+| `SAST — Rust (cargo-audit) (work)` / gate `SAST — Rust (cargo-audit)` | rustsec |
+| `SAST — Rust (cargo-deny) (work)` / gate `SAST — Rust (cargo-deny)` | License/deny policies |
+| `SBOM & Container Scan (work: neuromesh-zt-policy-engine \| neuromesh-agent-ebpf-sensor)` / gates `SBOM & Container Scan (neuromesh-zt-policy-engine \| neuromesh-agent-ebpf-sensor)` | SPDX SBOM + Trivy image CRITICAL gate (when matrix applicable) |
 
 ### 3.3 CodeQL — real finding (not TBD)
 
