@@ -112,11 +112,16 @@ run_self_test() {
 
   echo "== self-test (c): go vet problem must FAIL =="
   rc=0; out="$(lint_modules "$SELFTEST_TMP" badvet 2>&1)" || rc=$?
-  echo "$out"
   if [[ "$rc" -eq 0 ]] || ! grep -qF 'go vet ./... reported problems' <<<"$out"; then
+    echo "$out"
     echo "SELF-TEST FAIL: expected go vet failure for badvet" >&2
     return 1
   fi
+  # The expected diagnostic ("badvet.go:<line>:<col>: fmt.Printf format ...")
+  # is printed only when the assertion above fails. On success it is withheld:
+  # the Go problem matcher registered by actions/setup-go would otherwise turn
+  # it into an error annotation on a green CI run (audit register OPS-009).
+  echo "  go vet rejected the badvet fixture as expected (rc=${rc})"
 
   echo "== self-test (d): no modules must FAIL closed =="
   rc=0; out="$(lint_modules "$SELFTEST_TMP" 2>&1)" || rc=$?

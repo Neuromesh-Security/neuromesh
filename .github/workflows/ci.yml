@@ -6,18 +6,14 @@ name: Production CI
 # - Gate jobs below are named exactly as branch-protection required contexts; they
 #   always report (mirror work on core changes, or explicit not-applicable green)
 #   and fail closed when change detection itself does not succeed.
-# Temporary dual-scenario proof also accepts PRs into this feature branch and
-# push/PR traffic under test/ci-gate-scenario/** — removed once proof is attached.
 
 on:
   push:
     branches:
       - main
-      - "test/ci-gate-scenario/**"
   pull_request:
     branches:
       - main
-      - fix/ci-required-check-gates
   workflow_dispatch:
     inputs:
       force_core:
@@ -62,7 +58,7 @@ jobs:
       core: ${{ steps.resolve.outputs.core }}
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Explicit non-core vs everything-else. Do NOT use `**` + `!exclude`
       # in one filter: dorny/micromatch still matched ai-threat-detector paths
@@ -70,7 +66,7 @@ jobs:
       - name: Paths filter
         id: filter
         if: github.event_name != 'workflow_dispatch' || inputs.force_core == 'auto'
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         with:
           list-files: json
           filters: |
@@ -116,15 +112,15 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Rust Stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             .
@@ -147,7 +143,7 @@ jobs:
       # required `Lint` check as Rust fmt/clippy (audit register OPS-006).
       # Self-test first: proves the gate fails on drift before trusting a pass.
       - name: Set up Go (Go lint)
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/zt-policy-engine/go.mod
           cache-dependency-path: |
@@ -177,15 +173,15 @@ jobs:
       CARGO_TARGET_DIR: target/ci-test
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Rust Stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: llvm-tools-preview
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             .
@@ -220,7 +216,7 @@ jobs:
         run: cargo test -p agent-ebpf-sensor --test bpf_attach_contract_test
 
       - name: Download eBPF bytecode (orchestrator compile gate)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ebpf-bytecode-ubuntu-24.04-6.17-azure
           path: apps/agent-ebpf-sensor/ebpf/target/bpfel-unknown-none/release
@@ -256,7 +252,7 @@ jobs:
         run: cargo test -p datadog-forwarder
 
       - name: Set up Go (admission webhook tests)
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: apps/k8s-admission-webhook/go.mod
           cache-dependency-path: apps/k8s-admission-webhook/go.sum
@@ -302,7 +298,7 @@ jobs:
             runner: ubuntu-24.04
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Report runner kernel
         run: |
@@ -312,13 +308,13 @@ jobs:
       # Pinned toolchain — see apps/agent-ebpf-sensor/ebpf/rust-toolchain.toml
       # and Issue #53. Do not float back to `@nightly` / unpinned bpf-linker.
       - name: Install Rust Nightly (eBPF prerequisite)
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: nightly-2026-07-17
           components: rust-src
 
       - name: Cache Rust dependencies (BPF)
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/agent-ebpf-sensor/ebpf
           shared-key: ebpf-${{ matrix.artifact_key }}
@@ -340,7 +336,7 @@ jobs:
           test -f target/bpfel-unknown-none/release/agent-ebpf-sensor-ebpf
 
       - name: Upload eBPF bytecode artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ebpf-bytecode-${{ matrix.artifact_key }}
           path: apps/agent-ebpf-sensor/ebpf/target/bpfel-unknown-none/release/agent-ebpf-sensor-ebpf
@@ -367,7 +363,7 @@ jobs:
             runner: ubuntu-24.04
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Report runner kernel (actual booted version)
         run: |
@@ -381,20 +377,20 @@ jobs:
           ls -la /sys/kernel/btf/vmlinux
 
       - name: Download eBPF bytecode (${{ matrix.artifact_key }})
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ebpf-bytecode-${{ matrix.artifact_key }}
           path: apps/agent-ebpf-sensor/ebpf/target/bpfel-unknown-none/release
 
       - name: Install Rust Stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Install clang (C BPF visibility object)
         timeout-minutes: 10
         run: bash scripts/ci_apt_install.sh clang llvm cmake g++ gcc build-essential pkg-config libssl-dev libcurl4-openssl-dev libsasl2-dev zlib1g-dev
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             .
@@ -432,13 +428,13 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Rust Stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             .
@@ -472,7 +468,7 @@ jobs:
     # this one core-adjacent check.
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Run attack simulation and GNN insight probe
         run: bash scripts/e2e/validate_gnn_detection.sh
@@ -512,22 +508,22 @@ jobs:
             dockerfile: apps/k8s-admission-webhook/Dockerfile
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Download eBPF bytecode (ubuntu-24.04 / ~6.17-azure artifact)
         if: matrix.needs_ebpf == true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ebpf-bytecode-ubuntu-24.04-6.17-azure
           path: apps/agent-ebpf-sensor/ebpf/target/bpfel-unknown-none/release
 
       - name: Install Rust Stable
         if: matrix.needs_ebpf == true
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Cache Rust dependencies (orchestrator)
         if: matrix.needs_ebpf == true
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/agent-ebpf-sensor
           shared-key: docker-orchestrator-${{ matrix.image }}
@@ -545,7 +541,7 @@ jobs:
           cargo build --features orchestrator --release
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       # Images are only pushed to the registry (and therefore only signed
       # below) on push to main. PR builds are built + loaded locally and
@@ -568,7 +564,7 @@ jobs:
       # resolved).
       - name: Log in to GitHub Container Registry
         if: steps.publish.outputs.should_publish == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -606,7 +602,7 @@ jobs:
       # `secret-envs` instead (same material as image `cosign sign --key env://`).
       - name: Build Docker image
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
@@ -647,7 +643,7 @@ jobs:
       # tag, so this cannot be bypassed by re-tagging after the fact.
       - name: Install Cosign
         if: steps.publish.outputs.should_publish == 'true'
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
 
       - name: Sign pushed image with Cosign (static key)
         if: steps.publish.outputs.should_publish == 'true'
