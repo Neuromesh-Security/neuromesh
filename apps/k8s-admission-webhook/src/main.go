@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -25,6 +26,14 @@ const (
 	mutatePath          = "/mutate"
 	healthPath          = "/healthz"
 	admissionReviewKind = "AdmissionReview"
+
+	// maxAdmissionReviewBytes bounds how much of a request body is read
+	// (audit NM-007). An AdmissionReview carries at most two objects (object
+	// and oldObject on UPDATE); kube-apiserver caps a write request body at
+	// 3 MiB by default, so two of them plus the review envelope fit in 7 MiB,
+	// the same bound controller-runtime uses for admission webhooks. Anything
+	// larger is not a legitimate review and is refused before it is buffered.
+	maxAdmissionReviewBytes = 7 << 20
 )
 
 func main() {
@@ -88,8 +97,14 @@ func admissionHandler(handler reviewHandler) http.HandlerFunc {
 			return
 		}
 
-		body, err := io.ReadAll(r.Body)
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxAdmissionReviewBytes))
 		if err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				log.Printf("rejected AdmissionReview body over %d bytes", maxAdmissionReviewBytes)
+				http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+				return
+			}
 			http.Error(w, "failed to read request body", http.StatusBadRequest)
 			return
 		}
