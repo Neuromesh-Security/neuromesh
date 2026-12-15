@@ -1,0 +1,134 @@
+name: Dashboard CI
+
+# Required-check gate for apps/security-dashboard (audit finding NM-006).
+#
+# Same pattern as ci.yml (Fortune-500 required-check gates):
+# - This workflow ALWAYS runs on PRs and pushes to main (no workflow-level
+#   paths filter), so its gate can be a branch-protection required check.
+# - The work job runs only when the dashboard or one of its inputs changed:
+#   its own code, the shared UI kit it imports, the root npm workspace manifest
+#   and lockfile, or this workflow.
+# - The `Dashboard` gate job always reports: it mirrors the work job when the
+#   dashboard is affected and is an explicit not-applicable green otherwise.
+#
+# The work job runs every gate the dashboard defines, in order of cost:
+# clean install from the lockfile, dependency-tree validity, npm registry
+# signatures and provenance, Prettier, TypeScript (dashboard and
+# shared-ui-kit), ESLint with --max-warnings 0, Vitest unit tests, and the
+# Next.js production build. Vulnerability scanning of the npm tree stays in
+# security-scan-pipeline.yml (Trivy filesystem) and Dependabot.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: dashboard-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  detect-changes:
+    name: Detect dashboard path changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dashboard: ${{ steps.filter.outputs.dashboard }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Paths filter
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            dashboard:
+              - 'apps/security-dashboard/**'
+              - 'packages/shared-ui-kit/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.github/workflows/dashboard-ci.yml'
+
+  dashboard:
+    name: Dashboard (work)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: detect-changes
+    if: needs.detect-changes.outputs.dashboard == 'true' || github.event_name == 'workflow_dispatch'
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install (exactly the lockfile)
+        run: npm ci --no-fund
+
+      - name: Dependency tree is valid
+        run: npm ls --all > /dev/null
+
+      - name: npm registry signatures and provenance
+        run: npm audit signatures
+
+      - name: Format (Prettier)
+        run: npm run format:dashboard
+
+      - name: Typecheck (security-dashboard, shared-ui-kit)
+        run: |
+          npm run typecheck:dashboard
+          npm run typecheck --workspace @neuromesh/shared-ui-kit
+
+      - name: Lint (ESLint, --max-warnings 0)
+        run: npm run lint:dashboard
+
+      - name: Unit tests (Vitest)
+        run: npm run test:dashboard
+
+      - name: Production build (next build)
+        run: npm run build:dashboard
+
+  # ---------------------------------------------------------------------------
+  # Required-check gate (branch protection points here)
+  # ---------------------------------------------------------------------------
+  gate-dashboard:
+    name: Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, dashboard]
+    if: always() && needs.detect-changes.result == 'success'
+    steps:
+      - name: Resolve Dashboard required check
+        env:
+          CHANGED: ${{ needs.detect-changes.outputs.dashboard }}
+          WORK: ${{ needs.dashboard.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CHANGED" != "true" ] && [ "$WORK" = "skipped" ]; then
+            {
+              echo "## Dashboard — not applicable to this change"
+              echo ""
+              echo "No dashboard paths changed. \`Dashboard (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## Dashboard — mirroring \`Dashboard (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::Dashboard (work) did not succeed (result=${WORK})"
+            exit 1
+          fi

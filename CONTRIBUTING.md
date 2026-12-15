@@ -78,5 +78,18 @@ for `main`; CI will still fail and unverified commits violate project policy.
 ## CI parity
 
 Pre-commit mirrors the Production CI **Lint (work)** job (`.github/workflows/ci.yml`).
+
+The security dashboard (`apps/security-dashboard`) is gated by the required
+**Dashboard** check (`.github/workflows/dashboard-ci.yml`). Run the same steps
+locally from the repository root before pushing dashboard changes:
+
+```bash
+npm ci
+npm run format:dashboard      # Prettier check; fix with: npm run format:write --workspace @neuromesh/security-dashboard
+npm run typecheck:dashboard
+npm run lint:dashboard
+npm run test:dashboard        # Vitest
+npm run build:dashboard
+```
 Push to `main` additionally runs Build Docker publish/sign paths that only
 execute on `push` — the hook does not replace full CI.
