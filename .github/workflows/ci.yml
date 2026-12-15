@@ -4,7 +4,8 @@ name: Production CI
 # - This workflow ALWAYS runs on PRs/pushes to main (no paths-ignore).
 # - Expensive work jobs run only when dorny/paths-filter reports core paths changed.
 # - Gate jobs below are named exactly as branch-protection required contexts; they
-#   always report (mirror work on core changes, or explicit not-applicable green).
+#   always report (mirror work on core changes, or explicit not-applicable green)
+#   and fail closed when change detection itself does not succeed.
 # Temporary dual-scenario proof also accepts PRs into this feature branch and
 # push/PR traffic under test/ci-gate-scenario/** — removed once proof is attached.
 
@@ -167,7 +168,7 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
   test:
-    name: Test
+    name: Test (work)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [detect-changes, lint, build-ebpf]
@@ -424,7 +425,7 @@ jobs:
           bash scripts/ci/verify_ebpf_bytecode.sh apps/agent-ebpf-sensor/target/bpf/network_filter.bpf.o
 
   performance-regression:
-    name: Performance Regression
+    name: Performance Regression (work)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [detect-changes, lint]
@@ -455,7 +456,7 @@ jobs:
         run: bash scripts/benchmarks/events_per_second.sh
 
   e2e-detection-test:
-    name: E2E Detection Test
+    name: E2E Detection Test (work)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [detect-changes, lint]
@@ -477,7 +478,7 @@ jobs:
         run: bash scripts/e2e/validate_gnn_detection.sh
 
   build-docker:
-    name: Build Docker (${{ matrix.image }})
+    name: "Build Docker (work: ${{ matrix.image }})"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [detect-changes, build-ebpf]
@@ -706,14 +707,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, lint]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve Lint required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.lint.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Lint — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## Lint — not applicable to this change"
@@ -733,14 +741,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, build-ebpf]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve Build eBPF 22.04 required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.build-ebpf.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Build eBPF (ubuntu-22.04 / ~6.8-azure) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## Build eBPF (ubuntu-22.04 / ~6.8-azure) — not applicable to this change"
@@ -761,14 +776,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, build-ebpf]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve Build eBPF 24.04 required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.build-ebpf.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Build eBPF (ubuntu-24.04 / ~6.17-azure) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## Build eBPF (ubuntu-24.04 / ~6.17-azure) — not applicable to this change"
@@ -788,14 +810,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, ebpf-verifier-check]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve eBPF Verifier 22.04 required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.ebpf-verifier-check.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## eBPF Verifier (ubuntu-22.04 / ~6.8-azure) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## eBPF Verifier (ubuntu-22.04 / ~6.8-azure) — not applicable to this change"
@@ -815,14 +844,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, ebpf-verifier-check]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve eBPF Verifier 24.04 required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.ebpf-verifier-check.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## eBPF Verifier (ubuntu-24.04 / ~6.17-azure) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## eBPF Verifier (ubuntu-24.04 / ~6.17-azure) — not applicable to this change"
@@ -834,5 +870,141 @@ jobs:
           echo "## eBPF Verifier (ubuntu-24.04 / ~6.17-azure) — mirroring verifier matrix (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$WORK" != "success" ]; then
             echo "::error::eBPF Verifier matrix did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, test]
+    if: always()
+    steps:
+      - name: Resolve Test required check
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.test.result }}
+        run: |
+          set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Test — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## Test — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`Test (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## Test — mirroring \`Test (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::Test (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-performance-regression:
+    name: Performance Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, performance-regression]
+    if: always()
+    steps:
+      - name: Resolve Performance Regression required check
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.performance-regression.result }}
+        run: |
+          set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Performance Regression — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## Performance Regression — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`Performance Regression (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## Performance Regression — mirroring \`Performance Regression (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::Performance Regression (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-e2e-detection-test:
+    name: E2E Detection Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, e2e-detection-test]
+    if: always()
+    steps:
+      - name: Resolve E2E Detection Test required check
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.e2e-detection-test.result }}
+        run: |
+          set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## E2E Detection Test — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## E2E Detection Test — not applicable to this change"
+              echo ""
+              echo "No core paths changed. \`E2E Detection Test (work)\` was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## E2E Detection Test — mirroring \`E2E Detection Test (work)\` (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::E2E Detection Test (work) did not succeed (result=${WORK})"
+            exit 1
+          fi
+
+  gate-build-docker:
+    name: Build Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [detect-changes, build-docker]
+    if: always()
+    steps:
+      - name: Resolve Build Docker required check
+        env:
+          DETECT: ${{ needs.detect-changes.result }}
+          CORE: ${{ needs.detect-changes.outputs.core }}
+          WORK: ${{ needs.build-docker.result }}
+        run: |
+          set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Build Docker — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
+          if [ "$CORE" != "true" ]; then
+            {
+              echo "## Build Docker — not applicable to this change"
+              echo ""
+              echo "No core paths changed. the Build Docker matrix was skipped."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "## Build Docker — mirroring the Build Docker matrix (result=\`${WORK}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WORK" != "success" ]; then
+            echo "::error::the Build Docker matrix did not succeed (result=${WORK})"
             exit 1
           fi
