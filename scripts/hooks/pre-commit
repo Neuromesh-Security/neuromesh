@@ -4,6 +4,7 @@
 # Triggered file types:
 #   *.rs (staged) → cargo fmt --all --check, cargo clippy -D warnings (workspace)
 #   *.sh (staged) → shellcheck on each staged script
+#   *.go (staged) → scripts/lint_go_modules.sh (gofmt -l + go vet, every Go module)
 #
 # Missing required tools when matching files are staged → exit 1 (never skip).
 set -euo pipefail
@@ -13,6 +14,7 @@ cd "$ROOT"
 
 mapfile -t STAGED_RS < <(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.rs$' || true)
 mapfile -t STAGED_SH < <(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.sh$' || true)
+mapfile -t STAGED_GO < <(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.go$' || true)
 
 require_cmd() {
   local cmd="$1"
@@ -71,6 +73,20 @@ if ((${#STAGED_SH[@]} > 0)); then
       exit 1
     fi
   done
+fi
+
+if ((${#STAGED_GO[@]} > 0)); then
+  require_cmd go "Install Go at the version in apps/*/go.mod: https://go.dev/dl/"
+  require_cmd gofmt "gofmt ships with the Go toolchain; check that \$(go env GOROOT)/bin is on PATH."
+
+  echo "pre-commit: ${#STAGED_GO[@]} staged .go file(s) — running Go lint (gofmt, go vet)..."
+  if ! bash scripts/lint_go_modules.sh; then
+    echo "" >&2
+    echo "pre-commit: ERROR: Go lint failed (gofmt drift or go vet findings)." >&2
+    echo "pre-commit: Fix formatting with: gofmt -w <file>" >&2
+    echo "pre-commit: Commit blocked." >&2
+    exit 1
+  fi
 fi
 
 echo "pre-commit: all checks passed."

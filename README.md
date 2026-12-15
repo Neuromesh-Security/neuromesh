@@ -372,9 +372,9 @@ Install the **required** pre-commit hook before your first commit:
 git config core.hooksPath scripts/hooks
 ```
 
-The hook runs `cargo fmt`, `cargo clippy -D warnings`, and `shellcheck` on
-staged Rust/shell files and **blocks the commit** if tooling is missing or
-checks fail. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for toolchain requirements
+The hook runs `cargo fmt`, `cargo clippy -D warnings`, `gofmt` + `go vet`, and
+`shellcheck` on staged Rust/Go/shell files and **blocks the commit** if tooling
+is missing or checks fail. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for toolchain requirements
 and troubleshooting.
 
 ## Documentation index

@@ -247,11 +247,11 @@ func (v *CosignKeyVerifier) VerifyImage(ctx context.Context, imageRef string) (*
 	}
 
 	checkOpts := &cosign.CheckOpts{
-		SigVerifier:         v.verifier,
-		ClaimVerifier:       cosign.SimpleClaimVerifier,
-		IgnoreTlog:          !v.requireTlog,
-		RegistryClientOpts:  []ociremote.Option{ociremote.WithRemoteOptions(v.registryOpts...)},
-		IgnoreSCT:           true,
+		SigVerifier:        v.verifier,
+		ClaimVerifier:      cosign.SimpleClaimVerifier,
+		IgnoreTlog:         !v.requireTlog,
+		RegistryClientOpts: []ociremote.Option{ociremote.WithRemoteOptions(v.registryOpts...)},
+		IgnoreSCT:          true,
 	}
 
 	sigs, _, err := cosign.VerifyImageSignatures(ctx, digestRef, checkOpts)

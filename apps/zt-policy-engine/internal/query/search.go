@@ -9,10 +9,10 @@ import (
 const searchTelemetryPath = "/neuromesh.policy.v1.QueryService/SearchTelemetry"
 
 type searchRequest struct {
-	Resource         string         `json:"resource"`
-	Filters          []searchFilter `json:"filters"`
-	Limit            int            `json:"limit"`
-	LookbackMinutes  int            `json:"lookback_minutes"`
+	Resource        string         `json:"resource"`
+	Filters         []searchFilter `json:"filters"`
+	Limit           int            `json:"limit"`
+	LookbackMinutes int            `json:"lookback_minutes"`
 }
 
 type searchFilter struct {
@@ -38,9 +38,9 @@ type searchEvent struct {
 }
 
 type searchResponse struct {
-	Events     []searchEvent `json:"events"`
-	Total      int           `json:"total"`
-	Truncated  bool          `json:"truncated"`
+	Events    []searchEvent `json:"events"`
+	Total     int           `json:"total"`
+	Truncated bool          `json:"truncated"`
 }
 
 // RegisterRoutes wires the gRPC-web compatible JSON query surface.

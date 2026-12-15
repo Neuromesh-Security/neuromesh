@@ -1,11 +1,11 @@
-//! Compiled path-prefix deny-list + identity-allow export for agent BPF sync.
-//!
-//! This package is intentionally separate from `/v1/evaluate`: it does not run
-//! OPA or SPIFFE validation. It exports the Phase-1 deny prefixes and the
-//! Slice 2a identity-allow exception document (schema_version 3: identity
-//! section plus whole-bundle temporal binding — T-PB-04).
-//!
-//! GET /v1/policy-bundle requires a shared bearer token (Issue #55). See auth.go.
+// ! Compiled path-prefix deny-list + identity-allow export for agent BPF sync.
+// !
+// ! This package is intentionally separate from `/v1/evaluate`: it does not run
+// ! OPA or SPIFFE validation. It exports the Phase-1 deny prefixes and the
+// ! Slice 2a identity-allow exception document (schema_version 3: identity
+// ! section plus whole-bundle temporal binding — T-PB-04).
+// !
+// ! GET /v1/policy-bundle requires a shared bearer token (Issue #55). See auth.go.
 package policybundle
 
 import (

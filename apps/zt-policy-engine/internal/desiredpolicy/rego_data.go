@@ -7,9 +7,9 @@ import (
 // RegoData is the OPA store document for neuromesh.execution (Issue #137 PR-2).
 // Same content fields as policybundle.CurrentAt / DesiredOverride.
 type RegoData struct {
-	DenyPathPrefixes               []string
-	SpiffeIDs                      []string
-	IdentityExceptionScopePrefix   string
+	DenyPathPrefixes             []string
+	SpiffeIDs                    []string
+	IdentityExceptionScopePrefix string
 }
 
 // RegoDataFromActive returns the Rego store payload from the LKG DesiredPolicy
@@ -52,9 +52,9 @@ func (d RegoData) StoreDocument() map[string]interface{} {
 	return map[string]interface{}{
 		"neuromesh": map[string]interface{}{
 			"desired": map[string]interface{}{
-				"deny_path_prefixes":                prefixes,
-				"spiffe_ids":                        ids,
-				"identity_exception_scope_prefix":   d.IdentityExceptionScopePrefix,
+				"deny_path_prefixes":              prefixes,
+				"spiffe_ids":                      ids,
+				"identity_exception_scope_prefix": d.IdentityExceptionScopePrefix,
 			},
 		},
 	}

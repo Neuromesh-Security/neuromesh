@@ -15,7 +15,6 @@ import (
 	"time"
 )
 
-
 func testEd25519Signer(t *testing.T) Signer {
 	t.Helper()
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
