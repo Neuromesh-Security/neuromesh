@@ -23,7 +23,10 @@ export function useTerminalBuffer(capacity = DEFAULT_CAPACITY) {
   const [revision, setRevision] = useState(0);
 
   const append = useCallback(
-    (text: string, stream: TerminalLine["stream"] = "stdout"): TerminalBufferSnapshot => {
+    (
+      text: string,
+      stream: TerminalLine["stream"] = "stdout",
+    ): TerminalBufferSnapshot => {
       const chunks = text.split(/\r?\n/).filter((line, index, array) => {
         if (index === array.length - 1 && text.endsWith("\n")) {
           return true;

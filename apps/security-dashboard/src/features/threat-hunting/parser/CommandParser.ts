@@ -30,8 +30,7 @@ export interface ParseError {
 }
 
 export type ParseResult =
-  | { ok: true; query: ParsedThreatQuery }
-  | { ok: false; error: ParseError };
+  { ok: true; query: ParsedThreatQuery } | { ok: false; error: ParseError };
 
 const FIND_PATTERN =
   /^find\s+(process|network|identity)\s*(?:where\s+(.+?))?(?:\s+limit\s+(\d+))?(?:\s+lookback\s+(\d+)m?)?$/i;
@@ -74,7 +73,7 @@ export class CommandParser {
         ok: false,
         error: {
           message:
-            'Invalid syntax. Use: find <process|network|identity> where <field>=<value> [and ...] [limit N] [lookback Nm]',
+            "Invalid syntax. Use: find <process|network|identity> where <field>=<value> [and ...] [limit N] [lookback Nm]",
         },
       };
     }
@@ -88,7 +87,11 @@ export class CommandParser {
       return { ok: false, error: { message: "limit must be between 1 and 5000." } };
     }
 
-    if (!Number.isFinite(lookbackMinutes) || lookbackMinutes < 1 || lookbackMinutes > 1_440) {
+    if (
+      !Number.isFinite(lookbackMinutes) ||
+      lookbackMinutes < 1 ||
+      lookbackMinutes > 1_440
+    ) {
       return {
         ok: false,
         error: { message: "lookback must be between 1 and 1440 minutes." },

@@ -51,7 +51,8 @@ export function useK8sCompliance(): UseK8sComplianceResult {
     try {
       await hydrateFromControlPlane();
     } catch (error) {
-      const message = error instanceof Error ? error.message : "unknown hydration failure";
+      const message =
+        error instanceof Error ? error.message : "unknown hydration failure";
       console.error("[DEV] K8S PANEL HYDRATION FAILED:", message);
     } finally {
       k8sAdmissionStore.setLoading(false);
@@ -66,7 +67,8 @@ export function useK8sCompliance(): UseK8sComplianceResult {
       try {
         await hydrateFromControlPlane();
       } catch (error) {
-        const message = error instanceof Error ? error.message : "unknown bootstrap failure";
+        const message =
+          error instanceof Error ? error.message : "unknown bootstrap failure";
         console.error("[DEV] K8S PANEL BOOTSTRAP FAILED:", message);
       } finally {
         if (!cancelled) {

@@ -5,11 +5,7 @@ import { useEffect, useMemo, useReducer, useRef } from "react";
 import type { FastPathSubscriberStatus } from "@/api/fast-path";
 import { useTelemetry } from "@/providers";
 
-import {
-  createEmptyGraphStore,
-  graphReducer,
-  toGraphSnapshot,
-} from "./graphReducer";
+import { createEmptyGraphStore, graphReducer, toGraphSnapshot } from "./graphReducer";
 import type { ZeroTrustGraphSnapshot } from "../types";
 
 export interface UseZeroTrustGraphResult extends ZeroTrustGraphSnapshot {

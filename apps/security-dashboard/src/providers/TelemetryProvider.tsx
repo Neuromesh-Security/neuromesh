@@ -16,16 +16,14 @@ import {
   type FastPathConnectionEvent,
   type FastPathSubscriberStatus,
 } from "@/api/fast-path";
-import {
-  SlowPathFetcher,
-  type LateralMovementInsight,
-} from "@/api/slow-path";
+import { SlowPathFetcher, type LateralMovementInsight } from "@/api/slow-path";
 import { EMPTY_SNAPSHOT, asMutableSnapshot } from "@/lib/store/frozen-snapshots";
 
 export type SlowPathStatus = "idle" | "checking" | "ready" | "unavailable";
 
 const EMPTY_BLOCK_EVENTS = asMutableSnapshot<FastPathBlockEvent>(EMPTY_SNAPSHOT);
-const EMPTY_CONNECTION_EVENTS = asMutableSnapshot<FastPathConnectionEvent>(EMPTY_SNAPSHOT);
+const EMPTY_CONNECTION_EVENTS =
+  asMutableSnapshot<FastPathConnectionEvent>(EMPTY_SNAPSHOT);
 const EMPTY_INSIGHTS = asMutableSnapshot<LateralMovementInsight>(EMPTY_SNAPSHOT);
 
 interface TelemetryContextValue {
@@ -97,9 +95,7 @@ export function TelemetryProvider({
     }
 
     const insights = await slowPathFetcher.fetchLateralMovementInsights();
-    setSlowPathInsights(
-      insights.length === 0 ? EMPTY_INSIGHTS : insights,
-    );
+    setSlowPathInsights(insights.length === 0 ? EMPTY_INSIGHTS : insights);
     setSlowPathStatus("ready");
   }, [slowPathFetcher]);
 
@@ -121,9 +117,7 @@ export function TelemetryProvider({
 
       const insights = await slowPathFetcher.fetchLateralMovementInsights();
       if (!cancelled) {
-        setSlowPathInsights(
-          insights.length === 0 ? EMPTY_INSIGHTS : insights,
-        );
+        setSlowPathInsights(insights.length === 0 ? EMPTY_INSIGHTS : insights);
         setSlowPathStatus("ready");
       }
     };

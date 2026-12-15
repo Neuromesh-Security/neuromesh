@@ -18,7 +18,9 @@ export function ThreatHuntingTerminal({ className }: ThreatHuntingTerminalProps)
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const inputBufferRef = useRef("");
-  const onCommandRef = useRef<(command: string) => Promise<void>>(async () => undefined);
+  const onCommandRef = useRef<(command: string) => Promise<void>>(
+    async () => undefined,
+  );
   const canQueryRef = useRef(false);
 
   const queryService = useMemo(() => createQueryServiceFromEnv(), []);

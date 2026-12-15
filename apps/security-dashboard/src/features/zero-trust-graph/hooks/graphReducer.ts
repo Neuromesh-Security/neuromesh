@@ -32,7 +32,10 @@ export function createEmptyGraphStore(): GraphStore {
   };
 }
 
-export function graphReducer(state: GraphStore, action: GraphReducerAction): GraphStore {
+export function graphReducer(
+  state: GraphStore,
+  action: GraphReducerAction,
+): GraphStore {
   switch (action.type) {
     case "set_baseline":
       return applyBaseline(state, action.insight);
@@ -118,11 +121,7 @@ function applyConnectionDelta(
   const edgeId = connectionEdgeId(event.sourceSpiffeId, event.targetSpiffeId);
   const existingEdge = state.edges.get(edgeId);
 
-  if (
-    existingEdge &&
-    existingEdge.state === event.state &&
-    !event.nodeName
-  ) {
+  if (existingEdge && existingEdge.state === event.state && !event.nodeName) {
     return state;
   }
 

@@ -1,7 +1,4 @@
-export {
-  SlowPathFetcher,
-  createSlowPathFetcherFromEnv,
-} from "./fetcher";
+export { SlowPathFetcher, createSlowPathFetcherFromEnv } from "./fetcher";
 export type {
   GnnInsightEdge,
   GnnInsightNode,

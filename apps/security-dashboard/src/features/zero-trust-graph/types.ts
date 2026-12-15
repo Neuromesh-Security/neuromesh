@@ -31,7 +31,9 @@ export interface ZeroTrustGraphSnapshot {
 export function createNodeFromGnn(node: GnnInsightNode): ZeroTrustGraphNode {
   return {
     id: node.id,
-    spiffeId: node.label.startsWith("spiffe://") ? node.label : `spiffe://local/${node.id}`,
+    spiffeId: node.label.startsWith("spiffe://")
+      ? node.label
+      : `spiffe://local/${node.id}`,
     label: node.label,
     riskScore: clampRiskScore(node.riskScore),
     workload: node.label,
@@ -67,7 +69,10 @@ export function createNodeFromSpiffe(
   };
 }
 
-export function connectionEdgeId(sourceSpiffeId: string, targetSpiffeId: string): string {
+export function connectionEdgeId(
+  sourceSpiffeId: string,
+  targetSpiffeId: string,
+): string {
   return `${spiffeIdToNodeId(sourceSpiffeId)}::${spiffeIdToNodeId(targetSpiffeId)}`;
 }
 

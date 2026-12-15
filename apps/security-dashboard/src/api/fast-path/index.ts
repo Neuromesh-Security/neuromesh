@@ -5,7 +5,4 @@ export type {
   FastPathSubscriberOptions,
   FastPathSubscriberStatus,
 } from "./subscriber";
-export type {
-  FastPathConnectionEvent,
-  FastPathConnectionState,
-} from "./topology";
+export type { FastPathConnectionEvent, FastPathConnectionState } from "./topology";
