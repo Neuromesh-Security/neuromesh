@@ -55,8 +55,7 @@ class QueryHistoryExternalStore {
 
     window.sessionStorage.setItem(STORAGE_KEY, serialized);
     this.serialized = serialized;
-    this.snapshot =
-      payload.length === 0 ? SERVER_SNAPSHOT : payload;
+    this.snapshot = payload.length === 0 ? SERVER_SNAPSHOT : payload;
     this.emit();
   }
 

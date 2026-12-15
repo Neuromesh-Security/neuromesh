@@ -31,7 +31,9 @@ function QueryHistoryPanel() {
           <h3>Query History</h3>
           <span>Loading session history…</span>
         </header>
-        <p className="threat-history-loading">Restoring audit session from browser storage.</p>
+        <p className="threat-history-loading">
+          Restoring audit session from browser storage.
+        </p>
       </aside>
     );
   }

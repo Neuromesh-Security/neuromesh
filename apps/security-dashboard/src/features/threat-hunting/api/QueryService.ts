@@ -89,7 +89,9 @@ export class QueryService {
     };
 
     return {
-      events: (payload.events ?? []).map(sanitizeQueryEvent).filter(Boolean) as TelemetryQueryEvent[],
+      events: (payload.events ?? [])
+        .map(sanitizeQueryEvent)
+        .filter(Boolean) as TelemetryQueryEvent[],
       total: typeof payload.total === "number" ? payload.total : 0,
       truncated: Boolean(payload.truncated),
     };
@@ -140,22 +142,26 @@ function sanitizeQueryEvent(event: unknown): TelemetryQueryEvent | null {
     nodeName: sanitizeTelemetryString(record.nodeName ?? record.node_name, 128),
     identity: identity ?? undefined,
     syscall: sanitizeTelemetryString(record.syscall, 64) || undefined,
-    binaryPath: sanitizeTelemetryString(record.binaryPath ?? record.binary_path, 256) || undefined,
+    binaryPath:
+      sanitizeTelemetryString(record.binaryPath ?? record.binary_path, 256) ||
+      undefined,
     verdict: sanitizeTelemetryString(record.verdict, 16) || undefined,
-    sourceIp: sanitizeTelemetryString(record.sourceIp ?? record.source_ip, 64) || undefined,
+    sourceIp:
+      sanitizeTelemetryString(record.sourceIp ?? record.source_ip, 64) || undefined,
     destinationIp:
-      sanitizeTelemetryString(record.destinationIp ?? record.destination_ip, 64) || undefined,
+      sanitizeTelemetryString(record.destinationIp ?? record.destination_ip, 64) ||
+      undefined,
     ruleId: sanitizeTelemetryString(record.ruleId ?? record.rule_id, 64) || undefined,
     gnnScore,
     namespace: sanitizeTelemetryString(record.namespace, 64) || undefined,
     resourceKind:
-      sanitizeTelemetryString(record.resourceKind ?? record.resource_kind, 32) || undefined,
+      sanitizeTelemetryString(record.resourceKind ?? record.resource_kind, 32) ||
+      undefined,
   };
 }
 
 export function createQueryServiceFromEnv(): QueryService {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_NEUROMESH_POLICY_ENGINE_URL ?? "/api/policy";
+  const baseUrl = process.env.NEXT_PUBLIC_NEUROMESH_POLICY_ENGINE_URL ?? "/api/policy";
 
   return new QueryService({
     baseUrl,

@@ -15,11 +15,9 @@ const DEFAULT_POLICY_BASE =
 const SERVER_VIOLATIONS = asMutableSnapshot<AdmissionPolicyViolation>(EMPTY_SNAPSHOT);
 const AGENT_IDENTITY = "spiffe://neuromesh/agent";
 
-const BASELINE_PROCESS_QUERY =
-  `find process where identity=${AGENT_IDENTITY} limit 250 lookback 240m`;
+const BASELINE_PROCESS_QUERY = `find process where identity=${AGENT_IDENTITY} limit 250 lookback 240m`;
 
-const BASELINE_NETWORK_QUERY =
-  `find network where identity=${AGENT_IDENTITY} limit 250 lookback 240m`;
+const BASELINE_NETWORK_QUERY = `find network where identity=${AGENT_IDENTITY} limit 250 lookback 240m`;
 
 const UNAVAILABLE_HEALTH: K8sWebhookHealth = Object.freeze({
   status: "unavailable",
@@ -105,7 +103,9 @@ function isCriticalEvent(event: TelemetryQueryEvent, ruleId: string): boolean {
   );
 }
 
-function mapEventToViolation(event: TelemetryQueryEvent): AdmissionPolicyViolation | null {
+function mapEventToViolation(
+  event: TelemetryQueryEvent,
+): AdmissionPolicyViolation | null {
   const gnnScore = resolveGnnScore(event);
   const ruleId = event.ruleId ?? "";
   const verdict = event.verdict?.toLowerCase() ?? "";
@@ -149,7 +149,9 @@ function mapEventToViolation(event: TelemetryQueryEvent): AdmissionPolicyViolati
   };
 }
 
-function mergeTelemetryEvents(responses: readonly { events: TelemetryQueryEvent[] }[]): TelemetryQueryEvent[] {
+function mergeTelemetryEvents(
+  responses: readonly { events: TelemetryQueryEvent[] }[],
+): TelemetryQueryEvent[] {
   const merged = new Map<string, TelemetryQueryEvent>();
   for (const response of responses) {
     for (const event of response.events) {
@@ -159,7 +161,9 @@ function mergeTelemetryEvents(responses: readonly { events: TelemetryQueryEvent[
   return Array.from(merged.values());
 }
 
-export function mapEventsToViolations(events: readonly TelemetryQueryEvent[]): AdmissionPolicyViolation[] {
+export function mapEventsToViolations(
+  events: readonly TelemetryQueryEvent[],
+): AdmissionPolicyViolation[] {
   const mapped = events
     .map(mapEventToViolation)
     .filter((violation): violation is AdmissionPolicyViolation => violation !== null);
@@ -210,7 +214,8 @@ export async function fetchClusterPosture(
       const events = await searchBaselineQuery(queryService, command);
       telemetryResponses.push({ events });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "unknown telemetry failure";
+      const message =
+        error instanceof Error ? error.message : "unknown telemetry failure";
       console.error("[DEV] K8S PANEL TELEMETRY QUERY FAILED:", command, message);
     }
   }

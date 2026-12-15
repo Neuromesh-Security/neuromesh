@@ -110,7 +110,9 @@ export function QueryHistoryProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <QueryHistoryContext.Provider value={value}>{children}</QueryHistoryContext.Provider>
+    <QueryHistoryContext.Provider value={value}>
+      {children}
+    </QueryHistoryContext.Provider>
   );
 }
 

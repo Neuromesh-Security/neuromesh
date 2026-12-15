@@ -1,8 +1,5 @@
 import { EMPTY_SNAPSHOT, asMutableSnapshot } from "@/lib/store/frozen-snapshots";
-import {
-  sanitizeIdentifier,
-  sanitizeTelemetryString,
-} from "@/lib/security/sanitize";
+import { sanitizeIdentifier, sanitizeTelemetryString } from "@/lib/security/sanitize";
 
 export interface GnnInsightNode {
   id: string;
@@ -228,7 +225,8 @@ function sanitizeInsightNode(value: unknown): GnnInsightNode | null {
     riskScore,
     x,
     y,
-    clusterId: sanitizeTelemetryString(record.clusterId ?? record.cluster_id, 64) || undefined,
+    clusterId:
+      sanitizeTelemetryString(record.clusterId ?? record.cluster_id, 64) || undefined,
   };
 }
 

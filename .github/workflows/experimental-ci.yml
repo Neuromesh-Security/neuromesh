@@ -9,15 +9,13 @@
 # core sensor (agent-ebpf-sensor), zt-policy-engine, or k8s-admission-webhook.
 #
 # Everything in this file is scoped via the `paths:` filter below to changes
-# under apps/ai-threat-detector/** or apps/security-dashboard/** only -- it
-# does not run at all for core-only changes, and nothing in ci.yml or
-# security-scan-pipeline.yml waits on it.
+# under apps/ai-threat-detector/** only -- it does not run at all for
+# core-only changes, and nothing in ci.yml or security-scan-pipeline.yml
+# waits on it.
 #
-# security-dashboard currently has no lint/build/test/scan jobs anywhere in
-# this repository (verified during this review -- zero references in any
-# workflow file). Its path is included in the trigger filter below so that
-# whenever dashboard-specific CI is added, it lands here by construction
-# rather than being wired back into the core pipeline.
+# security-dashboard has its own workflow, dashboard-ci.yml (audit NM-006):
+# a required-check gate needs a workflow that always runs and reports, which
+# a workflow-level paths filter like the one below cannot provide.
 
 name: Experimental / Non-Core Services CI
 
@@ -26,13 +24,11 @@ on:
     branches: [main]
     paths:
       - apps/ai-threat-detector/**
-      - apps/security-dashboard/**
       - .github/workflows/experimental-ci.yml
   pull_request:
     branches: [main]
     paths:
       - apps/ai-threat-detector/**
-      - apps/security-dashboard/**
       - .github/workflows/experimental-ci.yml
 
 concurrency:
@@ -237,12 +233,3 @@ jobs:
         with:
           sarif_file: trivy-neuromesh-ai-threat-detector.sarif
           category: trivy-neuromesh-ai-threat-detector
-
-  # --- security-dashboard -------------------------------------------------
-  # No jobs today: this service currently has no lint/build/test/scan step
-  # anywhere in the repository (verified 2026-07-17 -- zero references in
-  # ci.yml, security-scan-pipeline.yml, or ai-model-promotion.yml prior to
-  # this change). Nothing existing was moved here because nothing existing
-  # covers it yet. The `paths:` trigger above already includes
-  # apps/security-dashboard/** so that whenever CI is added for this
-  # service, it belongs in this file from the start.

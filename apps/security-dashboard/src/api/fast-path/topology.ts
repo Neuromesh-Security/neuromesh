@@ -16,9 +16,7 @@ export interface FastPathConnectionEvent {
 }
 
 type FastPathEnvelope =
-  | { stream: "block" }
-  | { stream: "topology" }
-  | { stream: "connection" };
+  { stream: "block" } | { stream: "topology" } | { stream: "connection" };
 
 export function parseFastPathConnectionMessage(
   data: unknown,
@@ -65,8 +63,13 @@ export function parseFastPathConnectionMessage(
   }
 }
 
-function resolveEnvelope(payload: Record<string, unknown>): FastPathEnvelope["stream"] | null {
-  const stream = sanitizeTelemetryString(payload.stream ?? payload.messageType, 32).toLowerCase();
+function resolveEnvelope(
+  payload: Record<string, unknown>,
+): FastPathEnvelope["stream"] | null {
+  const stream = sanitizeTelemetryString(
+    payload.stream ?? payload.messageType,
+    32,
+  ).toLowerCase();
 
   if (stream === "topology" || stream === "connection") {
     return stream;
@@ -84,7 +87,11 @@ function resolveEnvelope(payload: Record<string, unknown>): FastPathEnvelope["st
 
 function sanitizeConnectionState(value: unknown): FastPathConnectionState | null {
   const normalized = sanitizeTelemetryString(value, 16).toLowerCase();
-  if (normalized === "connected" || normalized === "disconnected" || normalized === "denied") {
+  if (
+    normalized === "connected" ||
+    normalized === "disconnected" ||
+    normalized === "denied"
+  ) {
     return normalized;
   }
 

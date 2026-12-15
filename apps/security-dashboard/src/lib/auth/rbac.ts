@@ -1,9 +1,6 @@
 export type DashboardRole = "viewer" | "analyst" | "admin";
 
-export type DashboardFeature =
-  | "zero-trust-graph"
-  | "threat-hunting"
-  | "k8s-compliance";
+export type DashboardFeature = "zero-trust-graph" | "threat-hunting" | "k8s-compliance";
 
 export interface AuthenticatedPrincipal {
   subject: string;

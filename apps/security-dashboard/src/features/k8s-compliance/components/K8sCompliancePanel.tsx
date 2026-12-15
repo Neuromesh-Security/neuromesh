@@ -43,8 +43,8 @@ export function K8sCompliancePanel() {
           <h2>Kubernetes Compliance</h2>
           <p>
             Zero-Trust control plane posture and GNN lateral-movement signals mapped to
-            admission policy violations. Telemetry from zt-policy-engine takes precedence
-            over admission webhook availability.
+            admission policy violations. Telemetry from zt-policy-engine takes
+            precedence over admission webhook availability.
           </p>
         </div>
         <div className="feature-panel-meta">
@@ -94,7 +94,8 @@ export function K8sCompliancePanel() {
                       {violation.resourceKind}/{violation.name}
                     </strong>
                     <span>
-                      {violation.namespace} · {violation.endpoint} · {violation.decision}
+                      {violation.namespace} · {violation.endpoint} ·{" "}
+                      {violation.decision}
                       {violation.gnnScore !== undefined
                         ? ` · GNN ${(violation.gnnScore * 100).toFixed(0)}%`
                         : ""}
@@ -109,7 +110,8 @@ export function K8sCompliancePanel() {
             <p className="k8s-compliance-empty">Fetching control plane telemetry…</p>
           ) : (
             <p className="k8s-compliance-empty">
-              No high-risk admission violations derived from current control plane telemetry.
+              No high-risk admission violations derived from current control plane
+              telemetry.
             </p>
           )}
         </article>

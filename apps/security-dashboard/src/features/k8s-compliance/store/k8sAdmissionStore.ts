@@ -64,8 +64,7 @@ class K8sAdmissionExternalStore {
     insightCount: number,
   ): void {
     this.health = health;
-    this.violations =
-      violations.length === 0 ? SERVER_VIOLATIONS : violations;
+    this.violations = violations.length === 0 ? SERVER_VIOLATIONS : violations;
     this.insightCount = insightCount;
     this.emit();
   }

@@ -20,8 +20,8 @@ const HELP_TEXT = [
   "  find <process|network|identity> where <field>=<value> [and <field>=<value> ...] [limit N] [lookback Nm]",
   "",
   "Examples:",
-  '  find process where identity=spiffe://neuromesh/agent and syscall=execve',
-  '  find network where source_ip=10.0.0.4 and dest_ip=10.0.0.12 limit 100',
+  "  find process where identity=spiffe://neuromesh/agent and syscall=execve",
+  "  find network where source_ip=10.0.0.4 and dest_ip=10.0.0.12 limit 100",
   "",
   "Commands:",
   "  help    Show this message",
@@ -162,7 +162,8 @@ export function useThreatHuntingTerminal(
           status: "success",
         });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown query failure";
+        const message =
+          error instanceof Error ? error.message : "Unknown query failure";
         print(`QueryService error: ${message}`, "stderr");
         addEntry({
           query: command,
@@ -174,15 +175,7 @@ export function useThreatHuntingTerminal(
 
       write(PROMPT);
     },
-    [
-      addEntry,
-      canQuery,
-      historyCount,
-      historyEntries,
-      print,
-      queryService,
-      write,
-    ],
+    [addEntry, canQuery, historyCount, historyEntries, print, queryService, write],
   );
 
   const onFastPathLine = useCallback(

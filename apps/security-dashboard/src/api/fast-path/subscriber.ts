@@ -11,12 +11,7 @@ export interface FastPathBlockEvent {
 }
 
 export type FastPathSubscriberStatus =
-  | "idle"
-  | "connecting"
-  | "connected"
-  | "reconnecting"
-  | "disconnected"
-  | "error";
+  "idle" | "connecting" | "connected" | "reconnecting" | "disconnected" | "error";
 
 import {
   sanitizeIdentifier,
@@ -94,7 +89,10 @@ export class FastPathSubscriber {
   }
 
   async replayRecentBlocks(limit = 250): Promise<FastPathBlockEvent[]> {
-    const endpoint = new URL("/neuromesh.telemetry.v1.TelemetryService/ReplayBlocks", this.options.grpcWebBaseUrl);
+    const endpoint = new URL(
+      "/neuromesh.telemetry.v1.TelemetryService/ReplayBlocks",
+      this.options.grpcWebBaseUrl,
+    );
     endpoint.searchParams.set("limit", String(limit));
 
     const response = await fetch(endpoint, {
