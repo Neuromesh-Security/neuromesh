@@ -1,0 +1,35 @@
+# Dependabot version updates (audit finding OPS-008).
+#
+# Every action in .github/workflows is pinned to a full commit SHA with
+# its release tag as a trailing comment. Dependabot keeps those pins
+# current: it rewrites the SHA and the comment together in a pull request,
+# which then has to pass the required checks like any other change.
+#
+# - cooldown: a new action release is only proposed once it is at least
+#   7 days old, so a compromised or broken release has time to be noticed
+#   and pulled before it reaches this repository. Security updates are not
+#   delayed by the cooldown.
+# - Minor and patch updates are grouped into one weekly pull request;
+#   every major update gets its own pull request so it can be reviewed on
+#   its own.
+# - dtolnay/rust-toolchain is pinned to branch heads (stable, master),
+#   which Dependabot does not track; those pins are refreshed by hand.
+#
+# Version updates for npm, cargo and gomod are not enabled here yet;
+# security alerts and security updates for them are unaffected.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "ci"
+    open-pull-requests-limit: 5
