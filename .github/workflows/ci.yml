@@ -143,7 +143,7 @@ jobs:
       # required `Lint` check as Rust fmt/clippy (audit register OPS-006).
       # Self-test first: proves the gate fails on drift before trusting a pass.
       - name: Set up Go (Go lint)
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: apps/zt-policy-engine/go.mod
           cache-dependency-path: |
@@ -252,7 +252,7 @@ jobs:
         run: cargo test -p datadog-forwarder
 
       - name: Set up Go (admission webhook tests)
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: apps/k8s-admission-webhook/go.mod
           cache-dependency-path: apps/k8s-admission-webhook/go.sum
