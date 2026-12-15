@@ -1,7 +1,8 @@
 name: Security Scan Pipeline
 
 # Required-check gate pattern (Fortune-500): always run on PR/push to main;
-# expensive SAST/SBOM work is path-conditional; gate jobs always report.
+# expensive SAST/SBOM work is path-conditional; gate jobs always report and
+# fail closed when change detection itself does not succeed.
 # Nightly schedule always treats core=true (full sweep).
 
 on:
@@ -545,14 +546,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, sast-gosec]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve gosec zt-policy-engine required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.sast-gosec.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## SAST — Go (gosec) (apps/zt-policy-engine) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## SAST — Go (gosec) (apps/zt-policy-engine) — not applicable to this change"
@@ -572,14 +580,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, sast-gosec]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve gosec k8s-admission-webhook required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.sast-gosec.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## SAST — Go (gosec) (apps/k8s-admission-webhook) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## SAST — Go (gosec) (apps/k8s-admission-webhook) — not applicable to this change"
@@ -599,14 +614,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, sast-gosec]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve aggregate gosec required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.sast-gosec.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## gosec — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## gosec — not applicable to this change"
@@ -626,14 +648,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, filesystem-trivy]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve Trivy — Filesystem required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.filesystem-trivy.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Trivy — Filesystem — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## Trivy — Filesystem — not applicable to this change"
@@ -653,14 +682,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, semgrep]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve Semgrep — Static Analysis required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.semgrep.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Semgrep — Static Analysis — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## Semgrep — Static Analysis — not applicable to this change"
@@ -680,14 +716,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, sast-cargo-audit]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve SAST — Rust (cargo-audit) required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.sast-cargo-audit.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## SAST — Rust (cargo-audit) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## SAST — Rust (cargo-audit) — not applicable to this change"
@@ -707,14 +750,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, sast-cargo-deny]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve SAST — Rust (cargo-deny) required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.sast-cargo-deny.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## SAST — Rust (cargo-deny) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## SAST — Rust (cargo-deny) — not applicable to this change"
@@ -734,14 +784,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, supply-chain-zt-policy-engine]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve SBOM & Container Scan (neuromesh-zt-policy-engine) required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.supply-chain-zt-policy-engine.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## SBOM & Container Scan (neuromesh-zt-policy-engine) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## SBOM & Container Scan (neuromesh-zt-policy-engine) — not applicable to this change"
@@ -761,14 +818,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, supply-chain-agent-ebpf-sensor]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve SBOM & Container Scan (neuromesh-agent-ebpf-sensor) required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CORE: ${{ needs.detect-changes.outputs.core }}
           WORK: ${{ needs.supply-chain-agent-ebpf-sensor.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## SBOM & Container Scan (neuromesh-agent-ebpf-sensor) — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CORE" != "true" ]; then
             {
               echo "## SBOM & Container Scan (neuromesh-agent-ebpf-sensor) — not applicable to this change"

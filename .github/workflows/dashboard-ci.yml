@@ -10,6 +10,7 @@ name: Dashboard CI
 #   and lockfile, or this workflow.
 # - The `Dashboard` gate job always reports: it mirrors the work job when the
 #   dashboard is affected and is an explicit not-applicable green otherwise.
+#   It fails closed when change detection itself does not succeed.
 #
 # The work job runs every gate the dashboard defines, in order of cost:
 # clean install from the lockfile, dependency-tree validity, npm registry
@@ -111,14 +112,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs: [detect-changes, dashboard]
-    if: always() && needs.detect-changes.result == 'success'
+    if: always()
     steps:
       - name: Resolve Dashboard required check
         env:
+          DETECT: ${{ needs.detect-changes.result }}
           CHANGED: ${{ needs.detect-changes.outputs.dashboard }}
           WORK: ${{ needs.dashboard.result }}
         run: |
           set -euo pipefail
+          # Fail closed: if change detection did not succeed, applicability is unknown.
+          if [ "$DETECT" != "success" ]; then
+            echo "## Dashboard — failing closed: change detection result=\`${DETECT}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Change detection (detect-changes) did not succeed (result=${DETECT}); failing closed"
+            exit 1
+          fi
           if [ "$CHANGED" != "true" ] && [ "$WORK" = "skipped" ]; then
             {
               echo "## Dashboard — not applicable to this change"
