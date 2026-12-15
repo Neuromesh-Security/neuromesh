@@ -6,18 +6,14 @@ name: Production CI
 # - Gate jobs below are named exactly as branch-protection required contexts; they
 #   always report (mirror work on core changes, or explicit not-applicable green)
 #   and fail closed when change detection itself does not succeed.
-# Temporary dual-scenario proof also accepts PRs into this feature branch and
-# push/PR traffic under test/ci-gate-scenario/** — removed once proof is attached.
 
 on:
   push:
     branches:
       - main
-      - "test/ci-gate-scenario/**"
   pull_request:
     branches:
       - main
-      - fix/ci-required-check-gates
   workflow_dispatch:
     inputs:
       force_core:

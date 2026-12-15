@@ -9,11 +9,9 @@ on:
   push:
     branches:
       - main
-      - "test/ci-gate-scenario/**"
   pull_request:
     branches:
       - main
-      - fix/ci-required-check-gates
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
