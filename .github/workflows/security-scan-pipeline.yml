@@ -52,12 +52,12 @@ jobs:
       core: ${{ steps.resolve.outputs.core }}
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Paths filter
         id: filter
         if: github.event_name != 'schedule' && (github.event_name != 'workflow_dispatch' || inputs.force_core == 'auto')
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         with:
           list-files: json
           filters: |
@@ -108,10 +108,10 @@ jobs:
       security-events: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Run Trivy filesystem scan (report)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "fs"
           scan-ref: ${{ github.workspace }}
@@ -122,7 +122,7 @@ jobs:
           output: trivy-fs.sarif
 
       - name: Enforce Trivy filesystem gate (CRITICAL only)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: "fs"
           scan-ref: ${{ github.workspace }}
@@ -135,14 +135,14 @@ jobs:
       - name: Upload Trivy filesystem SARIF
         if: always() && hashFiles('trivy-fs.sarif') != ''
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-filesystem
 
       - name: Upload Trivy filesystem report artifact
         if: always() && hashFiles('trivy-fs.sarif') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: trivy-filesystem-sarif
           path: trivy-fs.sarif
@@ -156,10 +156,10 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Run Semgrep
-        uses: returntocorp/semgrep-action@v1
+        uses: returntocorp/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
         with:
           config: p/ci
 
@@ -177,10 +177,10 @@ jobs:
           - apps/k8s-admission-webhook
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: ${{ matrix.module }}/go.sum
@@ -226,7 +226,7 @@ jobs:
 
       - name: Upload gosec SARIF
         if: always() && hashFiles(format('{0}/gosec.sarif', matrix.module)) != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           sarif_file: ${{ matrix.module }}/gosec.sarif
           category: gosec-${{ matrix.module }}
@@ -239,13 +239,13 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Rust Stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install cargo-audit (rustsec)
         run: cargo install cargo-audit --locked
@@ -261,13 +261,13 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Rust Stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install cargo-deny
         run: cargo install cargo-deny --locked
@@ -315,10 +315,10 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       # Build can fail before any Dockerfile RUN step when Buildx boots BuildKit
       # and Docker Hub times out pulling the BuildKit image, e.g.:
@@ -329,7 +329,7 @@ jobs:
       - name: Build Docker image
         id: docker-build
         continue-on-error: true
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: apps/zt-policy-engine
           file: apps/zt-policy-engine/Dockerfile
@@ -341,7 +341,7 @@ jobs:
       - name: Build Docker image (retry after registry timeout)
         id: docker-build-retry
         if: steps.docker-build.outcome == 'failure'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: apps/zt-policy-engine
           file: apps/zt-policy-engine/Dockerfile
@@ -361,7 +361,7 @@ jobs:
       - name: Generate SBOM (SPDX)
         id: sbom
         continue-on-error: true
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           image: neuromesh-zt-policy-engine:ci
           format: spdx-json
@@ -372,7 +372,7 @@ jobs:
       - name: Generate SBOM (SPDX) retry after Syft download flake
         id: sbom-retry
         if: steps.sbom.outcome == 'failure'
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           image: neuromesh-zt-policy-engine:ci
           format: spdx-json
@@ -387,14 +387,14 @@ jobs:
           exit 1
 
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sbom-neuromesh-zt-policy-engine
           path: neuromesh-zt-policy-engine-sbom.spdx.json
           retention-days: 30
 
       - name: Scan image for CVEs (Trivy report)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: neuromesh-zt-policy-engine:ci
@@ -405,7 +405,7 @@ jobs:
           output: trivy-neuromesh-zt-policy-engine.sarif
 
       - name: Enforce Trivy container gate (CRITICAL only)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: neuromesh-zt-policy-engine:ci
@@ -420,7 +420,7 @@ jobs:
       # misleading "Path does not exist: *.sarif" red herring.
       - name: Upload Trivy SARIF
         if: hashFiles('trivy-neuromesh-zt-policy-engine.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           sarif_file: trivy-neuromesh-zt-policy-engine.sarif
           category: trivy-neuromesh-zt-policy-engine
@@ -439,15 +439,15 @@ jobs:
     if: needs.detect-changes.outputs.core == 'true'
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build Docker image
         id: docker-build
         continue-on-error: true
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: apps/agent-ebpf-sensor/Dockerfile
@@ -459,7 +459,7 @@ jobs:
       - name: Build Docker image (retry after registry timeout)
         id: docker-build-retry
         if: steps.docker-build.outcome == 'failure'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: apps/agent-ebpf-sensor/Dockerfile
@@ -479,7 +479,7 @@ jobs:
       - name: Generate SBOM (SPDX)
         id: sbom
         continue-on-error: true
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           image: neuromesh-agent-ebpf-sensor:ci
           format: spdx-json
@@ -488,7 +488,7 @@ jobs:
       - name: Generate SBOM (SPDX) retry after Syft download flake
         id: sbom-retry
         if: steps.sbom.outcome == 'failure'
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           image: neuromesh-agent-ebpf-sensor:ci
           format: spdx-json
@@ -503,14 +503,14 @@ jobs:
           exit 1
 
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sbom-neuromesh-agent-ebpf-sensor
           path: neuromesh-agent-ebpf-sensor-sbom.spdx.json
           retention-days: 30
 
       - name: Scan image for CVEs (Trivy report)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: neuromesh-agent-ebpf-sensor:ci
@@ -521,7 +521,7 @@ jobs:
           output: trivy-neuromesh-agent-ebpf-sensor.sarif
 
       - name: Enforce Trivy container gate (CRITICAL only)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: neuromesh-agent-ebpf-sensor:ci
@@ -533,7 +533,7 @@ jobs:
 
       - name: Upload Trivy SARIF
         if: hashFiles('trivy-neuromesh-agent-ebpf-sensor.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           sarif_file: trivy-neuromesh-agent-ebpf-sensor.sarif
           category: trivy-neuromesh-agent-ebpf-sensor

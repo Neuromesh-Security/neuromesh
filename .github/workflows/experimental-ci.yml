@@ -57,10 +57,10 @@ jobs:
         working-directory: apps/ai-threat-detector
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -78,7 +78,7 @@ jobs:
 
       - name: Upload bandit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bandit-ai-threat-detector
           path: apps/ai-threat-detector/bandit.json
@@ -94,10 +94,10 @@ jobs:
       packages: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       # Mirrors ci.yml's build-docker "should_publish" gate exactly: only
       # push + sign on a push to main, never on PR builds (forked-repo PRs
@@ -113,7 +113,7 @@ jobs:
 
       - name: Log in to GitHub Container Registry
         if: steps.publish.outputs.should_publish == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -125,7 +125,7 @@ jobs:
 
       - name: Build Docker image
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: apps/ai-threat-detector
           file: apps/ai-threat-detector/Dockerfile
@@ -147,7 +147,7 @@ jobs:
       # digest produced by the push above.
       - name: Install Cosign
         if: steps.publish.outputs.should_publish == 'true'
-        uses: sigstore/cosign-installer@v3
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
 
       - name: Sign pushed image with Cosign (static key)
         if: steps.publish.outputs.should_publish == 'true'
@@ -176,13 +176,13 @@ jobs:
       security-events: write
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build Docker image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: apps/ai-threat-detector
           file: apps/ai-threat-detector/Dockerfile
@@ -192,21 +192,21 @@ jobs:
           cache-to: type=gha,mode=max,scope=neuromesh-ai-threat-detector
 
       - name: Generate SBOM (SPDX)
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
         with:
           image: neuromesh-ai-threat-detector:ci
           format: spdx-json
           output-file: neuromesh-ai-threat-detector-sbom.spdx.json
 
       - name: Upload SBOM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sbom-neuromesh-ai-threat-detector
           path: neuromesh-ai-threat-detector-sbom.spdx.json
           retention-days: 30
 
       - name: Scan image for CVEs (Trivy report)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: neuromesh-ai-threat-detector:ci
@@ -217,7 +217,7 @@ jobs:
           output: trivy-neuromesh-ai-threat-detector.sarif
 
       - name: Enforce Trivy container gate (CRITICAL only)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
           image-ref: neuromesh-ai-threat-detector:ci
@@ -229,7 +229,7 @@ jobs:
 
       - name: Upload Trivy SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           sarif_file: trivy-neuromesh-ai-threat-detector.sarif
           category: trivy-neuromesh-ai-threat-detector
