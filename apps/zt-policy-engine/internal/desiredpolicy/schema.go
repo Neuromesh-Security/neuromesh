@@ -33,9 +33,9 @@ const DefaultIdentityExceptionScopePrefix = "/tmp/"
 // (timestamps / not_before / not_after are NOT operator-supplied — still minted
 // by CurrentAt on each GET).
 type Document struct {
-	DenyPathPrefixes          []string                   `json:"deny_path_prefixes"`
-	IdentityAllowExceptions   *IdentityAllowExceptions   `json:"identity_allow_exceptions"`
-	AllowFloorPrefixRemoval   bool                       `json:"allow_floor_prefix_removal,omitempty"`
+	DenyPathPrefixes        []string                 `json:"deny_path_prefixes"`
+	IdentityAllowExceptions *IdentityAllowExceptions `json:"identity_allow_exceptions"`
+	AllowFloorPrefixRemoval bool                     `json:"allow_floor_prefix_removal,omitempty"`
 }
 
 // IdentityAllowExceptions mirrors the bundle identity section content fields

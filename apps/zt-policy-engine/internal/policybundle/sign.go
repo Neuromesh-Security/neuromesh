@@ -1,19 +1,19 @@
-//! Cosign sign-blob-compatible detached signatures over the policy-bundle body.
-//!
-//! # Trust model
-//!
-//! Bearer token = transport auth (who may fetch). Signature = content integrity
-//! (what was authorized to be applied). Both are required; neither replaces the
-//! other (external Rego/policy-bundle security review P0).
-//!
-//! Wire format matches agent `verify_cosign_blob_signature`:
-//!   - message = exact HTTP response body bytes (no re-serialization on verify)
-//!   - signature = standard base64 of ECDSA P-256 DER (or fixed-size) / Ed25519
-//!     raw 64-byte signature
-//!   - header = X-Neuromesh-Policy-Bundle-Signature
-//!
-//! Private key: PKCS#8 PEM (unencrypted), ECDSA P-256 or Ed25519 - the same
-//! SubjectPublicKeyInfo types Cosign static keys expose as .pub.
+// ! Cosign sign-blob-compatible detached signatures over the policy-bundle body.
+// !
+// ! # Trust model
+// !
+// ! Bearer token = transport auth (who may fetch). Signature = content integrity
+// ! (what was authorized to be applied). Both are required; neither replaces the
+// ! other (external Rego/policy-bundle security review P0).
+// !
+// ! Wire format matches agent `verify_cosign_blob_signature`:
+// !   - message = exact HTTP response body bytes (no re-serialization on verify)
+// !   - signature = standard base64 of ECDSA P-256 DER (or fixed-size) / Ed25519
+// !     raw 64-byte signature
+// !   - header = X-Neuromesh-Policy-Bundle-Signature
+// !
+// ! Private key: PKCS#8 PEM (unencrypted), ECDSA P-256 or Ed25519 - the same
+// ! SubjectPublicKeyInfo types Cosign static keys expose as .pub.
 package policybundle
 
 import (

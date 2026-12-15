@@ -1,24 +1,24 @@
-//! Authentication for GET /v1/policy-bundle (Issue #55 / Phase 2 Slice 0).
-//!
-//! # Mechanism choice (honest)
-//!
-//! mTLS via SPIFFE/SPIRE would reuse `spiffe_validator.go` and match zero-trust
-//! architecture, but this repository's deploy model does **not** ship SPIRE on
-//! nodes (DaemonSet has no Workload API socket; docker-compose explicitly has
-//! no SPIRE agent). Requiring SPIRE here would invent platform ops this
-//! solo-maintained project cannot yet run reliably.
-//!
-//! Therefore Slice 0 uses a **static shared bearer token**, delivered like the
-//! Cosign public-key Secret (env or mounted file). Same credential class as
-//! Cosign static keys: long-lived, must be provisioned/rotated/protected —
-//! justified by current ops maturity, not by defaulting to "easier code."
-//!
-//! Issue #179: PE accepts an N/N+1 **set** during dual-trust rotation (never a
-//! hard swap). Fingerprints in metrics are truncated SHA-256 hex only — never
-//! the raw token.
-//!
-//! Unauthenticated or invalid credentials are rejected. There is no
-//! unauthenticated fallback path.
+// ! Authentication for GET /v1/policy-bundle (Issue #55 / Phase 2 Slice 0).
+// !
+// ! # Mechanism choice (honest)
+// !
+// ! mTLS via SPIFFE/SPIRE would reuse `spiffe_validator.go` and match zero-trust
+// ! architecture, but this repository's deploy model does **not** ship SPIRE on
+// ! nodes (DaemonSet has no Workload API socket; docker-compose explicitly has
+// ! no SPIRE agent). Requiring SPIRE here would invent platform ops this
+// ! solo-maintained project cannot yet run reliably.
+// !
+// ! Therefore Slice 0 uses a **static shared bearer token**, delivered like the
+// ! Cosign public-key Secret (env or mounted file). Same credential class as
+// ! Cosign static keys: long-lived, must be provisioned/rotated/protected —
+// ! justified by current ops maturity, not by defaulting to "easier code."
+// !
+// ! Issue #179: PE accepts an N/N+1 **set** during dual-trust rotation (never a
+// ! hard swap). Fingerprints in metrics are truncated SHA-256 hex only — never
+// ! the raw token.
+// !
+// ! Unauthenticated or invalid credentials are rejected. There is no
+// ! unauthenticated fallback path.
 package policybundle
 
 import (
